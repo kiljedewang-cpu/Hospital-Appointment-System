@@ -1,0 +1,2168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hospital Appointments</title>
+<style>
+  :root {
+    --primary: #0f766e;
+    --primary-dark: #0b5c56;
+    --bg: #f4f7f7;
+    --card: #ffffff;
+    --border: #e2e8e8;
+    --danger: #dc2626;
+    --danger-bg: #fee2e2;
+    --warn: #b45309;
+    --warn-bg: #fef3c7;
+    --info-bg: #eff6ff;
+    --info-border: #bfdbfe;
+    --text: #1f2937;
+    --muted: #6b7280;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+  }
+  header {
+    background: var(--primary);
+    color: white;
+    padding: 18px 16px;
+    text-align: center;
+    position: relative;
+  }
+  header h1 { margin: 0; font-size: 1.3rem; }
+  header p { margin: 4px 0 0; opacity: 0.9; font-size: 0.85rem; }
+  #logout-btn {
+    position: absolute;
+    right: 12px;
+    top: 18px;
+    background: rgba(255,255,255,0.15);
+    border: 1px solid rgba(255,255,255,0.4);
+    color: white;
+    padding: 6px 12px;
+    border-radius: 6px;
+    font-size: 0.8rem;
+    cursor: pointer;
+    display: none;
+  }
+  main { max-width: 720px; margin: 0 auto; padding: 16px; }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 18px;
+    margin-bottom: 20px;
+  }
+  .card h2 { margin-top: 0; font-size: 1.1rem; color: var(--primary-dark); }
+  .card h3 { font-size: 0.95rem; color: var(--primary-dark); margin: 0 0 8px; }
+  label { display: block; font-size: 0.85rem; font-weight: 600; margin: 12px 0 4px; }
+  input, select, textarea {
+    width: 100%;
+    padding: 10px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font-size: 0.95rem;
+    font-family: inherit;
+  }
+  textarea { resize: vertical; min-height: 60px; }
+  button {
+    margin-top: 16px;
+    background: var(--primary);
+    color: white;
+    border: none;
+    padding: 12px 18px;
+    border-radius: 6px;
+    font-size: 1rem;
+    font-weight: 600;
+    cursor: pointer;
+    width: 100%;
+  }
+  button:hover { background: var(--primary-dark); }
+  button:disabled { background: #d1d5db; cursor: not-allowed; }
+  button.secondary { background: #9ca3af; }
+  button.secondary:hover { background: #6b7280; }
+  button.small { width: auto; margin-top: 0; padding: 8px 12px; font-size: 0.85rem; }
+  #auth-message, #message { margin-top: 10px; font-size: 0.9rem; font-weight: 600; min-height: 1.2em; }
+  .error { color: var(--danger); }
+  .success { color: var(--primary-dark); }
+  .toggle-row { text-align: center; margin-top: 14px; font-size: 0.9rem; }
+  .hidden { display: none !important; }
+
+  .checkbox-row { display: flex; align-items: center; gap: 8px; margin: 14px 0 0; }
+  .checkbox-row input[type="checkbox"] { width: auto; }
+  .checkbox-row label { margin: 0; font-weight: 500; }
+  .hint { font-size: 0.78rem; color: var(--muted); margin-top: 4px; }
+
+  .role-tabs { display: flex; gap: 8px; margin-bottom: 10px; }
+  .role-tabs button {
+    margin-top: 0;
+    background: var(--card);
+    color: var(--text);
+    border: 2px solid var(--border);
+  }
+  .role-tabs button.active { border-color: var(--primary); color: var(--primary-dark); background: #ecfdf5; }
+
+  .stat-row { display: flex; gap: 10px; margin-bottom: 16px; }
+  .stat-box {
+    flex: 1;
+    background: #ecfdf5;
+    border: 1px solid #a7f3d0;
+    border-radius: 8px;
+    padding: 12px;
+    text-align: center;
+  }
+  .stat-box .num { font-size: 1.6rem; font-weight: 700; color: var(--primary-dark); }
+  .stat-box .label { font-size: 0.8rem; color: var(--muted); }
+
+  .range-tabs { display: flex; gap: 8px; margin-bottom: 14px; }
+  .range-tabs button { margin-top: 0; width: auto; flex: 1; }
+  .range-tabs button.secondary.active { background: var(--primary); color: white; }
+
+  .day-group { margin-bottom: 16px; }
+  .day-group h3 {
+    font-size: 0.9rem;
+    color: var(--muted);
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 6px;
+    margin-bottom: 8px;
+  }
+
+  .appt {
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px;
+    margin-bottom: 10px;
+  }
+  .appt.cancelled, .appt.rejected { opacity: 0.55; }
+  .appt-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+  .appt-details strong { display: block; }
+  .appt-details span { font-size: 0.85rem; color: var(--muted); display: block; }
+  .badge-row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+  .badge {
+    display: inline-block;
+    font-size: 0.7rem;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 999px;
+    text-transform: uppercase;
+  }
+  .status-confirmed { background: #dcfce7; color: #166534; }
+  .status-rejected { background: var(--danger-bg); color: var(--danger); }
+  .status-cancelled { background: #f3f4f6; color: var(--muted); }
+  .type-emergency { background: var(--danger-bg); color: var(--danger); }
+  .type-normal { background: #e0f2fe; color: #0369a1; }
+  .token-badge { background: #ede9fe; color: #5b21b6; }
+
+  .action-btn {
+    border: none;
+    padding: 6px 10px;
+    border-radius: 6px;
+    font-size: 0.8rem;
+    width: auto;
+    margin-top: 0;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  .reject-btn { background: var(--danger-bg); color: var(--danger); }
+  .reject-btn:hover { background: #fecaca; }
+  .cancel-btn { background: none; border: 1px solid var(--danger); color: var(--danger); }
+  .cancel-btn:hover { background: var(--danger-bg); }
+
+  .cal-row { display: flex; gap: 8px; margin-top: 10px; }
+  .cal-btn {
+    flex: 1;
+    background: var(--info-bg);
+    border: 1px solid var(--info-border);
+    color: #1d4ed8;
+  }
+  .cal-btn:hover { background: #dbeafe; }
+
+  .checklist-box {
+    background: var(--warn-bg);
+    border: 1px solid #fde68a;
+    border-radius: 8px;
+    padding: 10px 12px;
+    margin-top: 10px;
+    font-size: 0.85rem;
+  }
+  .checklist-box strong { display: block; margin-bottom: 4px; color: var(--warn); }
+  .checklist-box ul { margin: 0; padding-left: 18px; }
+
+  .availability-box {
+    background: var(--info-bg);
+    border: 1px solid var(--info-border);
+    border-radius: 8px;
+    padding: 10px 12px;
+    margin-top: 12px;
+    font-size: 0.85rem;
+  }
+  .availability-box .row { display: flex; justify-content: space-between; margin-bottom: 2px; }
+  .availability-box .leave-warning { color: var(--danger); font-weight: 700; }
+
+  .queue-status {
+    font-size: 0.82rem;
+    color: var(--primary-dark);
+    background: #ecfdf5;
+    border: 1px solid #a7f3d0;
+    border-radius: 6px;
+    padding: 6px 10px;
+    margin-top: 8px;
+    display: inline-block;
+  }
+
+  .empty { color: var(--muted); font-size: 0.9rem; text-align: center; padding: 12px 0; }
+
+  .list-item-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 8px 10px;
+    margin-bottom: 6px;
+    font-size: 0.85rem;
+  }
+  .remove-x {
+    background: var(--danger-bg);
+    color: var(--danger);
+    border: none;
+    border-radius: 50%;
+    width: 24px;
+    height: 24px;
+    line-height: 1;
+    cursor: pointer;
+    font-weight: 700;
+  }
+  .inline-form { display: flex; gap: 8px; align-items: flex-end; flex-wrap: wrap; }
+  .inline-form > div { flex: 1; min-width: 110px; }
+  .inline-form button { margin-top: 0; width: auto; }
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }
+
+  .queue-control {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: #ecfdf5;
+    border: 1px solid #a7f3d0;
+    border-radius: 8px;
+    padding: 14px;
+    margin-bottom: 14px;
+  }
+  .queue-control .now-serving { font-size: 1.4rem; font-weight: 700; color: var(--primary-dark); }
+  .queue-control .queue-buttons { display: flex; gap: 8px; }
+  .queue-control .queue-buttons button { margin-top: 0; width: auto; }
+
+  /* ===== Home page ===== */
+  .hero {
+    background: linear-gradient(135deg, #0f766e, #14b8a6);
+    color: white;
+    border-radius: 12px;
+    padding: 28px 20px;
+    text-align: center;
+    margin-bottom: 20px;
+  }
+  .hero h2 { margin: 0 0 8px; font-size: 1.5rem; color: white; }
+  .hero p { margin: 0 auto 18px; max-width: 520px; opacity: 0.95; font-size: 0.95rem; line-height: 1.5; }
+  .hero-buttons { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+  .hero-buttons button { width: auto; margin-top: 0; min-width: 160px; }
+  .hero-buttons .btn-light { background: white; color: var(--primary-dark); }
+  .hero-buttons .btn-light:hover { background: #ecfdf5; }
+  .hero-buttons .btn-outline { background: transparent; border: 2px solid white; color: white; }
+  .hero-buttons .btn-outline:hover { background: rgba(255,255,255,0.15); }
+  .section-title { font-size: 1.1rem; color: var(--primary-dark); margin: 24px 0 12px; }
+  .category-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+  .category-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px;
+  }
+  .category-card .icon { font-size: 1.8rem; }
+  .category-card h3 { margin: 6px 0 4px; font-size: 1rem; color: var(--primary-dark); }
+  .category-card p { margin: 0 0 10px; font-size: 0.85rem; color: var(--muted); line-height: 1.45; }
+  .category-card ul { margin: 0; padding-left: 18px; font-size: 0.85rem; line-height: 1.6; }
+  .home-footer-cta { text-align: center; margin: 24px 0 8px; }
+  .home-footer-cta button { width: auto; min-width: 200px; }
+  .back-link {
+    background: none; color: var(--primary); width: auto; margin: 0 0 8px; padding: 4px 0;
+    font-size: 0.9rem; font-weight: 600;
+  }
+  .back-link:hover { background: none; text-decoration: underline; }
+  .info-banner {
+    background: var(--info-bg); border: 1px solid var(--info-border); color: #1d4ed8;
+    border-radius: 8px; padding: 10px 12px; font-size: 0.85rem; margin-bottom: 12px;
+  }
+
+  #logout-btn { width: auto; margin: 0; }
+  @media (max-width: 520px) {
+    #logout-btn { position: static; margin-top: 10px; }
+  }
+
+  /* ===== Weekly off + leave calendar ===== */
+  .weekday-row { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 4px; }
+  .weekday-chip {
+    display: flex; align-items: center; gap: 6px; margin: 0;
+    border: 1px solid var(--border); border-radius: 999px; padding: 6px 12px;
+    font-size: 0.85rem; font-weight: 600; cursor: pointer; background: #fff;
+  }
+  .weekday-chip input { width: auto; margin: 0; }
+  .weekday-chip:has(input:checked) { background: var(--danger-bg); border-color: var(--danger); color: var(--danger); }
+  .cal { max-width: 340px; margin: 10px 0 4px; }
+  .cal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+  .cal-nav { width: 36px; margin: 0; padding: 6px 0; font-size: 1.1rem; background: #e5e7eb; color: var(--text); }
+  .cal-nav:hover { background: #d1d5db; }
+  .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+  .cal-dow { text-align: center; font-size: 0.72rem; font-weight: 700; color: var(--muted); padding: 4px 0; }
+  .cal-day {
+    text-align: center; padding: 9px 0; border-radius: 6px; font-size: 0.88rem;
+    border: 1px solid var(--border); cursor: pointer; user-select: none; background: #fff;
+  }
+  .cal-day:hover { border-color: var(--primary); }
+  .cal-day.selected { background: var(--primary); border-color: var(--primary); color: #fff; font-weight: 700; }
+  .cal-day.on-leave { background: var(--danger-bg); color: var(--danger); border-color: #fecaca; cursor: default; }
+  .cal-day.weekly-off { background: #f3f4f6; color: #9ca3af; text-decoration: line-through; cursor: default; }
+  .cal-day.past { color: #cbd5d5; background: #fafafa; cursor: default; border-color: transparent; }
+  .cal-legend { display: flex; gap: 12px; flex-wrap: wrap; font-size: 0.75rem; color: var(--muted); margin-top: 8px; }
+  .cal-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 4px; vertical-align: middle; }
+
+  /* ===== Payment modal ===== */
+  .modal-backdrop {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 100;
+    display: flex; align-items: center; justify-content: center; padding: 16px;
+  }
+  .modal { background: #fff; border-radius: 12px; padding: 20px; width: 100%; max-width: 380px; }
+  .modal h3 { margin: 0 0 10px; font-size: 1.1rem; color: var(--primary-dark); }
+  .pay-summary { font-size: 0.88rem; color: var(--muted); margin-bottom: 10px; line-height: 1.5; }
+  .pay-amount { font-size: 1rem; margin-bottom: 12px; }
+  .pay-amount strong { font-size: 1.3rem; color: var(--primary-dark); }
+  .pay-methods label {
+    display: flex; align-items: center; gap: 8px; margin: 0 0 6px; padding: 10px;
+    border: 1px solid var(--border); border-radius: 8px; font-weight: 500; cursor: pointer;
+  }
+  .pay-methods input { width: auto; }
+  .paid-badge { background: #dcfce7; color: #166534; }
+
+  /* ===== Admin dashboard & account badges ===== */
+  .admin-tabs { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; }
+  .admin-tabs button {
+    width: auto; margin: 0; padding: 8px 14px; font-size: 0.85rem;
+    background: #e5e7eb; color: var(--text); white-space: nowrap;
+  }
+  .admin-tabs button:hover { background: #d1d5db; }
+  .admin-tabs button.active { background: var(--primary); color: #fff; }
+  .badge.st-invited { background: #fef3c7; color: #b45309; }
+  .badge.st-active { background: #dcfce7; color: #166534; }
+  .badge.st-suspended { background: var(--danger-bg); color: var(--danger); }
+  .invite-box {
+    background: var(--warn-bg); border: 1px solid #fde68a; border-radius: 8px;
+    padding: 12px; margin-top: 12px; font-size: 0.85rem;
+  }
+  .invite-box input { margin: 8px 0; font-size: 0.8rem; }
+  .row-actions { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+  .ok-btn { background: #dcfce7; color: #166534; }
+  .ok-btn:hover { background: #bbf7d0; }
+  .neutral-btn { background: #e5e7eb; color: var(--text); }
+  .neutral-btn:hover { background: #d1d5db; }
+  .search-input { margin-bottom: 10px; }
+
+  /* ===== Hospital page ===== */
+  .category-card.clickable { cursor: pointer; transition: border-color 0.15s, box-shadow 0.15s; }
+  .category-card.clickable:hover { border-color: var(--primary); box-shadow: 0 2px 8px rgba(15,118,110,0.15); }
+  .card-link { margin-top: 10px; color: var(--primary); font-weight: 600; font-size: 0.85rem; }
+  .category-card button.small { margin-top: 6px; }
+  .section-subtitle { margin: 4px 0 0; opacity: 0.95; font-size: 0.95rem; }
+  .detail-line { font-size: 0.85rem; color: var(--muted); display: block; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🏥 Hospital Appointments</h1>
+  <p id="header-sub">Book and manage patient appointments</p> 
+  <p>For any Query Contact us on 95XXXXX</p>
+  <button id="logout-btn">Log out</button>
+</header>
+
+<main>
+
+  <!-- ============ HOME SECTION ============ -->
+  <div id="home-section">
+    <div class="hero">
+      <h2>Quality care, booked in minutes</h2>
+      <p>Choose a hospital, pick a doctor, book online, get your queue token, and add the visit to your calendar.</p>
+      <div class="hero-buttons">
+        <button type="button" class="btn-light" id="home-book-btn">📅 Book Appointment</button>
+        <button type="button" class="btn-outline" id="home-login-btn">Login / Sign Up</button>
+      </div>
+    </div>
+
+    <h2 class="section-title">Our Hospitals</h2>
+    <div class="category-grid" id="home-hospitals"><div class="empty">Loading hospitals…</div></div>
+
+    <h2 class="section-title">Our Medical Specialists</h2>
+    <div class="category-grid">
+      <div class="category-card">
+        <div class="icon">🩺</div>
+        <h3>Primary Care Physicians</h3>
+        <p>Your first point of contact for everyday health, check-ups, and ongoing care.</p>
+        <ul>
+          <li>Family Medicine / General Practitioner</li>
+          <li>Internal Medicine</li>
+          <li>Pediatrics (children &amp; teens)</li>
+          <li>Geriatrics (senior care)</li>
+          <li>Obstetrics &amp; Gynecology</li>
+        </ul>
+      </div>
+
+      <div class="category-card">
+        <div class="icon">❤️</div>
+        <h3>Medical Specialists</h3>
+        <p>Experts who diagnose and treat conditions of specific organs and body systems.</p>
+        <ul>
+          <li>Cardiology (heart)</li>
+          <li>Neurology (brain &amp; nerves)</li>
+          <li>Endocrinology (diabetes &amp; hormones)</li>
+          <li>Gastroenterology (digestive system)</li>
+          <li>Pulmonology (lungs)</li>
+          <li>Nephrology (kidneys)</li>
+          <li>Dermatology (skin)</li>
+          <li>Oncology (cancer care)</li>
+        </ul>
+      </div>
+
+      <div class="category-card">
+        <div class="icon">🔬</div>
+        <h3>Surgical Specialists</h3>
+        <p>Surgeons who treat conditions that need an operation or procedure.</p>
+        <ul>
+          <li>General Surgery</li>
+          <li>Orthopedic Surgery (bones &amp; joints)</li>
+          <li>Neurosurgery</li>
+          <li>Cardiothoracic Surgery</li>
+          <li>Plastic &amp; Reconstructive Surgery</li>
+          <li>ENT (ear, nose &amp; throat)</li>
+          <li>Urology</li>
+          <li>Ophthalmology (eyes)</li>
+        </ul>
+      </div>
+
+      <div class="category-card">
+        <div class="icon">🧪</div>
+        <h3>Diagnostic &amp; Support Specialists</h3>
+        <p>The team behind the scenes who run tests, read results, and support your recovery.</p>
+        <ul>
+          <li>Radiology (X-ray, MRI, CT, ultrasound)</li>
+          <li>Pathology &amp; Laboratory Medicine</li>
+          <li>Anesthesiology</li>
+          <li>Physiotherapy &amp; Rehabilitation</li>
+          <li>Clinical Nutrition &amp; Dietetics</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="home-footer-cta">
+      <button type="button" id="home-book-btn-2">Book an Appointment</button>
+    </div>
+  </div>
+
+  <!-- ============ HOSPITAL PAGE (doctors of one hospital) ============ -->
+  <div id="hospital-section" class="hidden">
+    <button type="button" class="back-link" id="hospital-back-btn">← Back to home</button>
+    <div class="hero" style="padding:22px 16px;">
+      <h2 id="hospital-page-name"></h2>
+      <p class="section-subtitle" id="hospital-page-city" style="margin-bottom:0;"></p>
+    </div>
+    <h2 class="section-title">Our Doctors</h2>
+    <div class="category-grid" id="hospital-doctors"></div>
+    <div class="home-footer-cta">
+      <button type="button" id="hospital-book-btn">Book an Appointment</button>
+    </div>
+  </div>
+
+  <!-- ============ AUTH SECTION ============ -->
+  <div id="auth-section" class="hidden">
+    <div class="card">
+      <button type="button" class="back-link" id="back-home-btn">← Back to home</button>
+      <div id="auth-notice" class="info-banner hidden"></div>
+      <div class="role-tabs">
+        <button id="tab-login" class="active" type="button">Log In</button>
+        <button id="tab-signup" type="button">Sign Up</button>
+      </div>
+
+      <form id="login-form">
+        <h2>Log In</h2>
+        <div class="hint">Patients, doctors and administrators all log in here.</div>
+        <label for="login-email">Email</label>
+        <input type="email" id="login-email" required>
+        <label for="login-password">Password</label>
+        <input type="password" id="login-password" required>
+        <button type="submit">Log In</button>
+      </form>
+
+      <form id="signup-form" class="hidden">
+        <h2>Patient Sign Up</h2>
+        <div class="hint" style="margin-bottom:6px;">Doctors don't sign up here &mdash; the hospital administration sends them an invitation link by email.</div>
+
+        <label for="signup-name">Full Name</label>
+        <input type="text" id="signup-name" required maxlength="100">
+
+        <label for="signup-email">Email</label>
+        <input type="email" id="signup-email" required>
+
+        <label for="signup-phone">Phone Number</label>
+        <input type="tel" id="signup-phone" required>
+
+        <label for="signup-password">Password</label>
+        <input type="password" id="signup-password" required minlength="6">
+
+        <button type="submit">Create Account</button>
+      </form>
+
+      <div id="auth-message"></div>
+    </div>
+  </div>
+
+  <!-- ============ DOCTOR INVITATION SECTION ============ -->
+  <div id="invite-section" class="hidden">
+    <div class="card">
+      <h2>Activate Your Doctor Account</h2>
+      <div id="invite-details" class="availability-box"></div>
+      <form id="invite-form">
+        <label for="invite-password">Choose a password</label>
+        <input type="password" id="invite-password" required minlength="8" autocomplete="new-password">
+        <label for="invite-password2">Confirm password</label>
+        <input type="password" id="invite-password2" required minlength="8" autocomplete="new-password">
+        <div class="hint">At least 8 characters.</div>
+        <button type="submit">Activate account</button>
+      </form>
+      <div id="invite-message" style="margin-top:10px;font-size:0.9rem;font-weight:600;"></div>
+      <button type="button" class="back-link" id="invite-home-btn">← Back to home</button>
+    </div>
+  </div>
+
+  <!-- ============ PATIENT SECTION ============ -->
+  <div id="patient-section" class="hidden">
+    <div class="card" id="booking-card">
+      <h2>Book an Appointment</h2>
+      <form id="booking-form">
+        <div id="booking-patient-row" class="hidden">
+          <label for="bookingPatientId">Patient</label>
+          <select id="bookingPatientId"></select>
+        </div>
+
+        <label for="hospitalId">Hospital</label>
+        <select id="hospitalId" required></select>
+
+        <label for="doctorId">Doctor</label>
+        <select id="doctorId" required><option value="">Select a hospital first</option></select>
+
+        <label for="date">Date</label>
+        <input type="date" id="date" required>
+        <div class="hint" id="date-hint">You can book from today up to 7 days ahead.</div>
+
+        <label for="time">Time</label>
+        <select id="time" required><option value="">Select doctor and date first</option></select>
+
+        <div class="hint">Pick one of the doctor's sessions. You can arrive any time within it &mdash; patients are seen in token order.</div>
+
+        <h3 style="margin:20px 0 0;">Patient details</h3>
+        <label for="patientFullName">Patient full name</label>
+        <input type="text" id="patientFullName" required maxlength="100" autocomplete="name">
+        <div class="two-col">
+          <div>
+            <label for="patientAge">Age</label>
+            <input type="number" id="patientAge" required min="0" max="120" inputmode="numeric">
+          </div>
+          <div>
+            <label for="patientGender">Gender</label>
+            <select id="patientGender" required>
+              <option value="">Select</option>
+              <option value="male">Male</option>
+              <option value="female">Female</option>
+              <option value="other">Other</option>
+            </select>
+          </div>
+        </div>
+        <label for="patientAddress">Address</label>
+        <textarea id="patientAddress" required maxlength="300" placeholder="House no., street, city, PIN code"></textarea>
+
+        <label for="reason">Reason for Visit (optional)</label>
+        <textarea id="reason" placeholder="Briefly describe the reason for your visit"></textarea>
+
+        <div id="availability-box" class="availability-box hidden"></div>
+        <div id="checklist-preview" class="checklist-box hidden"></div>
+
+        <button type="submit" id="book-btn">Pay ₹100 &amp; Book Appointment</button>
+        <div id="message"></div>
+        <div id="booking-result"></div>
+      </form>
+    </div>
+
+    <div class="card">
+      <h2>My Appointments</h2>
+      <div id="patient-appointments-list"></div>
+    </div>
+  </div>
+
+  <!-- ============ DOCTOR SECTION ============ -->
+  <div id="doctor-section" class="hidden">
+    <div class="card">
+      <h2>Today's Overview</h2>
+      <div class="stat-row">
+        <div class="stat-box">
+          <div class="num" id="stat-today">0</div>
+          <div class="label">Appointments Today</div>
+        </div>
+        <div class="stat-box">
+          <div class="num" id="stat-upcoming">0</div>
+          <div class="label">Next 7 Days</div>
+        </div>
+      </div>
+
+      <h3>Live Queue — Today</h3>
+      <div class="queue-control">
+        <div>
+          <div class="now-serving">Now Serving: #<span id="now-serving-num">0</span></div>
+          <div class="hint">of <span id="total-tokens-num">0</span> tokens issued today</div>
+        </div>
+        <div class="queue-buttons">
+          <button class="secondary small" type="button" id="queue-reset-btn">Reset</button>
+          <button class="small" type="button" id="queue-next-btn">Call Next</button>
+        </div>
+      </div>
+
+      <div class="range-tabs">
+        <button id="range-today" class="secondary active" type="button">Today</button>
+        <button id="range-7days" class="secondary" type="button">Next 7 Days</button>
+        <button id="range-history" class="secondary" type="button">History</button>
+      </div>
+      <div id="history-tools" class="hidden">
+        <input type="text" id="history-search" class="search-input" placeholder="Search patient name">
+        <div class="hint" id="history-summary" style="margin-bottom:10px;"></div>
+      </div>
+
+      <div id="doctor-appointments-list"></div>
+    </div>
+
+    <div class="card">
+      <h2>My Patients</h2>
+      <div class="hint">Patients who have booked with you (limited details).</div>
+      <div id="doctor-patients-list" style="margin-top:10px;"></div>
+    </div>
+
+    <div class="card" id="schedule-card">
+      <h2>Schedule &amp; Leave Management</h2>
+
+      <h3>Working Hours</h3>
+      <div class="two-col">
+        <div>
+          <label for="sched-work-start">Work Start</label>
+          <input type="time" id="sched-work-start">
+        </div>
+        <div>
+          <label for="sched-work-end">Work End</label>
+          <input type="time" id="sched-work-end">
+        </div>
+        <div>
+          <label for="sched-lunch-start">Lunch Start</label>
+          <input type="time" id="sched-lunch-start">
+        </div>
+        <div>
+          <label for="sched-lunch-end">Lunch End</label>
+          <input type="time" id="sched-lunch-end">
+        </div>
+        <div>
+          <label for="sched-slots">Slots Per Day</label>
+          <input type="number" id="sched-slots" min="1">
+        </div>
+        <div>
+          <label for="sched-emergency-pct">Emergency Reserve %</label>
+          <input type="number" id="sched-emergency-pct" min="0" max="100">
+        </div>
+      </div>
+      <button type="button" id="save-schedule-btn">Save Working Hours</button>
+      <div id="schedule-message"></div>
+
+      <h3 style="margin-top:22px;">Weekly Off Days</h3>
+      <div class="hint">Tick a weekday to block it every week (for example, every Sunday).</div>
+      <div class="weekday-row" id="weekly-off-row">
+        <label class="weekday-chip"><input type="checkbox" value="0"> Sun</label>
+        <label class="weekday-chip"><input type="checkbox" value="1"> Mon</label>
+        <label class="weekday-chip"><input type="checkbox" value="2"> Tue</label>
+        <label class="weekday-chip"><input type="checkbox" value="3"> Wed</label>
+        <label class="weekday-chip"><input type="checkbox" value="4"> Thu</label>
+        <label class="weekday-chip"><input type="checkbox" value="5"> Fri</label>
+        <label class="weekday-chip"><input type="checkbox" value="6"> Sat</label>
+      </div>
+      <button type="button" id="save-weekly-off-btn">Save Weekly Off Days</button>
+      <div id="weekly-message" style="margin-top:10px;font-size:0.9rem;font-weight:600;min-height:1.2em;"></div>
+
+      <h3 style="margin-top:22px;">Leave Days</h3>
+      <div class="hint">Tap one or more dates, then press "Mark selected as leave".</div>
+      <div class="cal" id="leave-cal"></div>
+      <button type="button" id="add-leave-btn" disabled>Mark selected as leave</button>
+      <div id="leave-message" style="margin-top:10px;font-size:0.9rem;font-weight:600;min-height:1.2em;"></div>
+      <div id="leave-list" style="margin-top:10px;"></div>
+
+      <h3 style="margin-top:22px;">Block Specific Hours</h3>
+      <div class="inline-form">
+        <div>
+          <label for="block-date">Date</label>
+          <input type="date" id="block-date">
+        </div>
+        <div>
+          <label for="block-start">Start</label>
+          <input type="time" id="block-start">
+        </div>
+        <div>
+          <label for="block-end">End</label>
+          <input type="time" id="block-end">
+        </div>
+        <button type="button" id="add-block-btn">Block</button>
+      </div>
+      <div id="block-list" style="margin-top:10px;"></div>
+    </div>
+  </div>
+
+  <!-- ============ ADMIN SECTION ============ -->
+  <div id="admin-section" class="hidden">
+    <div class="card">
+      <div class="admin-tabs" id="admin-tabs">
+        <button type="button" class="active" data-tab="appointments">Appointments</button>
+        <button type="button" data-tab="doctors">Doctors</button>
+        <button type="button" data-tab="hospitals">Hospitals</button>
+        <button type="button" data-tab="patients">Patients</button>
+        <button type="button" data-tab="book">Book</button>
+        <button type="button" data-tab="availability">Availability</button>
+      </div>
+    </div>
+
+    <!-- Appointments (all hospitals) -->
+    <div class="admin-panel" id="admin-tab-appointments">
+      <div class="card">
+        <h2>All Appointments</h2>
+        <div class="two-col">
+          <div>
+            <label for="adm-appt-date">Date (optional)</label>
+            <input type="date" id="adm-appt-date">
+          </div>
+          <div>
+            <label for="adm-appt-status">Status</label>
+            <select id="adm-appt-status">
+              <option value="">All</option>
+              <option value="confirmed">Confirmed</option>
+              <option value="cancelled">Cancelled</option>
+              <option value="rejected">Rejected</option>
+            </select>
+          </div>
+        </div>
+        <label for="adm-appt-hospital">Hospital</label>
+        <select id="adm-appt-hospital"></select>
+        <button type="button" id="adm-appt-apply">Show appointments</button>
+        <div id="adm-appt-list" style="margin-top:14px;"></div>
+      </div>
+    </div>
+
+    <!-- Doctors -->
+    <div class="admin-panel hidden" id="admin-tab-doctors">
+      <div class="card">
+        <h2>Add a Doctor</h2>
+        <div class="hint">Create the doctor's profile. They receive an invitation link and set their own password.</div>
+        <form id="adm-doctor-form">
+          <label for="adm-doc-name">Full name</label>
+          <input type="text" id="adm-doc-name" required maxlength="100">
+          <label for="adm-doc-email">Email (the invitation is sent here)</label>
+          <input type="email" id="adm-doc-email" required>
+          <label for="adm-doc-phone">Phone (optional)</label>
+          <input type="tel" id="adm-doc-phone">
+          <label for="adm-doc-specialty">Specialization</label>
+          <input type="text" id="adm-doc-specialty" required maxlength="100" placeholder="e.g. Cardiology">
+          <label for="adm-doc-qual">Qualifications</label>
+          <input type="text" id="adm-doc-qual" maxlength="200" placeholder="e.g. MBBS, MD">
+          <label for="adm-doc-exp">Work experience (years)</label>
+          <input type="number" id="adm-doc-exp" min="0" max="70" placeholder="e.g. 8">
+          <label for="adm-doc-hospital">Hospital</label>
+          <select id="adm-doc-hospital" required></select>
+          <div class="two-col">
+            <div>
+              <label for="adm-doc-start">Timings: from</label>
+              <input type="time" id="adm-doc-start" value="09:00">
+            </div>
+            <div>
+              <label for="adm-doc-end">to</label>
+              <input type="time" id="adm-doc-end" value="17:00">
+            </div>
+          </div>
+          <button type="submit">Create profile &amp; send invitation</button>
+        </form>
+        <div id="adm-doc-message" style="margin-top:10px;font-size:0.9rem;font-weight:600;min-height:1.2em;"></div>
+        <div id="adm-invite-box" class="invite-box hidden"></div>
+      </div>
+      <div class="card">
+        <h2>All Doctors</h2>
+        <div id="adm-doctors-list"></div>
+      </div>
+    </div>
+
+    <!-- Hospitals -->
+    <div class="admin-panel hidden" id="admin-tab-hospitals">
+      <div class="card">
+        <h2>Add a Hospital</h2>
+        <form id="adm-hospital-form">
+          <label for="adm-hosp-name">Hospital name</label>
+          <input type="text" id="adm-hosp-name" required maxlength="120">
+          <label for="adm-hosp-city">City / area (optional)</label>
+          <input type="text" id="adm-hosp-city" maxlength="80">
+          <button type="submit">Add hospital</button>
+        </form>
+        <div id="adm-hosp-message" style="margin-top:10px;font-size:0.9rem;font-weight:600;min-height:1.2em;"></div>
+      </div>
+      <div class="card">
+        <h2>All Hospitals</h2>
+        <div id="adm-hospitals-list"></div>
+      </div>
+    </div>
+
+    <!-- Patients -->
+    <div class="admin-panel hidden" id="admin-tab-patients">
+      <div class="card">
+        <h2>Patients</h2>
+        <input type="text" id="adm-patient-search" class="search-input" placeholder="Search by name, email or phone">
+        <div id="adm-patients-list"></div>
+      </div>
+    </div>
+
+    <!-- Book on behalf of a patient (the booking card is moved in here) -->
+    <div class="admin-panel hidden" id="admin-tab-book">
+      <div id="admin-book-slot"></div>
+    </div>
+
+    <!-- Doctor availability (the schedule card is moved in here) -->
+    <div class="admin-panel hidden" id="admin-tab-availability">
+      <div class="card">
+        <h2>Doctor Availability</h2>
+        <label for="adm-sched-doctor">Choose a doctor</label>
+        <select id="adm-sched-doctor"></select>
+      </div>
+      <div id="admin-sched-slot"></div>
+    </div>
+  </div>
+
+</main>
+
+<!-- ============ PAYMENT MODAL ============ -->
+<div id="pay-modal" class="modal-backdrop hidden">
+  <div class="modal">
+    <h3>Confirm &amp; Pay</h3>
+    <div class="pay-summary" id="pay-summary"></div>
+    <div class="pay-amount">Consultation booking fee: <strong>₹<span id="pay-amount-num">100</span></strong></div>
+    <div class="pay-methods">
+      <label><input type="radio" name="pay-method" value="upi" checked> UPI</label>
+      <label><input type="radio" name="pay-method" value="card"> Credit / Debit Card</label>
+      <label><input type="radio" name="pay-method" value="netbanking"> Net Banking</label>
+      <label id="pay-cash-option" class="hidden"><input type="radio" name="pay-method" value="cash"> Cash at the hospital desk</label>
+    </div>
+    <div class="hint">Demo checkout &mdash; no real money is charged.</div>
+    <button type="button" id="pay-confirm-btn">Pay ₹100</button>
+    <button type="button" id="pay-cancel-btn" class="secondary">Cancel</button>
+  </div>
+</div>
+
+<script>
+  const API = (path, options = {}) => {
+    const token = localStorage.getItem('token');
+    return fetch(path, {
+      ...options,
+      headers: {
+        'Content-Type': 'application/json',
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        ...(options.headers || {})
+      }
+    }).then(async r => {
+      const data = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(data.error || 'Something went wrong.');
+      return data;
+    });
+  };
+
+  function todayStr() {
+    const d = new Date();
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  }
+  // e.g. "9:00 AM – 1:00 PM" (older appointments only have a single time)
+  function timeRange(a) {
+    return a.endTime ? `${formatTime12(a.time)} – ${formatTime12(a.endTime)}` : formatTime12(a.time);
+  }
+  function formatTime12(t) {
+    const [h, m] = t.split(':').map(Number);
+    return `${h % 12 || 12}:${pad(m)} ${h >= 12 ? 'PM' : 'AM'}`;
+  }
+  function pad(n) { return n.toString().padStart(2, '0'); }
+  // Escape text before putting it into HTML (hospital names are typed in by doctors)
+  function esc(v) {
+    return String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  }
+  function docName(n) { return /^dr\.?\s/i.test(n) ? n : 'Dr. ' + n; }
+  function hospitalLabel(h) { return h.city ? `${h.name} — ${h.city}` : h.name; }
+
+  let currentUser = null;
+  let scheduleDoctorId = null; // whose schedule the schedule editor is showing
+  let appointmentsCache = {}; // id -> appointment, for calendar button lookups
+  let patientQueuePollTimer = null;
+
+  // ================= Auth UI =================
+  const tabLogin = document.getElementById('tab-login');
+  const tabSignup = document.getElementById('tab-signup');
+  const loginForm = document.getElementById('login-form');
+  const signupForm = document.getElementById('signup-form');
+  const authMessage = document.getElementById('auth-message');
+
+  tabLogin.addEventListener('click', () => {
+    tabLogin.classList.add('active'); tabSignup.classList.remove('active');
+    loginForm.classList.remove('hidden'); signupForm.classList.add('hidden');
+    authMessage.textContent = '';
+  });
+  tabSignup.addEventListener('click', () => {
+    tabSignup.classList.add('active'); tabLogin.classList.remove('active');
+    signupForm.classList.remove('hidden'); loginForm.classList.add('hidden');
+    authMessage.textContent = '';
+  });
+  loginForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    authMessage.className = ''; authMessage.textContent = '';
+    try {
+      const data = await API('/api/auth/login', {
+        method: 'POST',
+        body: JSON.stringify({
+          email: document.getElementById('login-email').value,
+          password: document.getElementById('login-password').value
+        })
+      });
+      onLoggedIn(data);
+    } catch (err) {
+      authMessage.className = 'error';
+      authMessage.textContent = err.message;
+    }
+  });
+
+  signupForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    authMessage.className = ''; authMessage.textContent = '';
+    try {
+      const data = await API('/api/auth/signup', {
+        method: 'POST',
+        body: JSON.stringify({
+          name: document.getElementById('signup-name').value,
+          email: document.getElementById('signup-email').value,
+          password: document.getElementById('signup-password').value,
+          phone: document.getElementById('signup-phone').value
+        })
+      });
+      onLoggedIn(data);
+    } catch (err) {
+      authMessage.className = 'error';
+      authMessage.textContent = err.message;
+    }
+  });
+
+  function onLoggedIn({ token, user }) {
+    localStorage.setItem('token', token);
+    currentUser = user;
+    showDashboard();
+  }
+
+  // ================= Home page navigation =================
+  function showHome() {
+    pendingPreselect = null;
+    document.getElementById('hospital-section').classList.add('hidden');
+    document.getElementById('home-section').classList.remove('hidden');
+    document.getElementById('auth-section').classList.add('hidden');
+    document.getElementById('patient-section').classList.add('hidden');
+    document.getElementById('doctor-section').classList.add('hidden');
+    document.getElementById('admin-section').classList.add('hidden');
+    document.getElementById('invite-section').classList.add('hidden');
+    document.getElementById('logout-btn').style.display = 'none';
+    document.getElementById('header-sub').textContent = 'Book and manage patient appointments';
+    window.scrollTo(0, 0);
+  }
+  function showAuth(tab, notice) {
+    document.getElementById('home-section').classList.add('hidden');
+    document.getElementById('hospital-section').classList.add('hidden');
+    document.getElementById('auth-section').classList.remove('hidden');
+    (tab === 'signup' ? tabSignup : tabLogin).click();
+    const n = document.getElementById('auth-notice');
+    if (notice) { n.textContent = notice; n.classList.remove('hidden'); }
+    else n.classList.add('hidden');
+    window.scrollTo(0, 0);
+  }
+  document.getElementById('home-login-btn').addEventListener('click', () => showAuth('login'));
+  const bookPrompt = 'Please log in (or sign up as a patient) to book an appointment.';
+  document.getElementById('home-book-btn').addEventListener('click', () => showAuth('login', bookPrompt));
+  document.getElementById('home-book-btn-2').addEventListener('click', () => showAuth('login', bookPrompt));
+  document.getElementById('back-home-btn').addEventListener('click', showHome);
+
+  document.getElementById('logout-btn').addEventListener('click', async () => {
+    try { await API('/api/auth/logout', { method: 'POST' }); } catch (e) {}
+    localStorage.removeItem('token');
+    currentUser = null;
+    clearInterval(patientQueuePollTimer);
+    showHome();
+  });
+
+  // The booking form and the schedule editor are shared: patients and admins use the same booking
+  // form, doctors and admins use the same schedule editor. We just move them to the right place.
+  // Booking for yourself? The patient's own name is filled in (and can be changed for a family member).
+  function prefillPatientName() {
+    const el = document.getElementById('patientFullName');
+    el.value = currentUser && currentUser.role === 'patient' ? currentUser.name : '';
+  }
+  function placeSharedCards(role) {
+    const booking = document.getElementById('booking-card');
+    const sched = document.getElementById('schedule-card');
+    const isAdmin = role === 'admin';
+    if (isAdmin) {
+      document.getElementById('admin-book-slot').appendChild(booking);
+      document.getElementById('admin-sched-slot').appendChild(sched);
+      sched.classList.add('hidden'); // shown once a doctor is chosen
+    } else {
+      const ps = document.getElementById('patient-section');
+      ps.insertBefore(booking, ps.firstChild);
+      document.getElementById('doctor-section').appendChild(sched);
+      sched.classList.remove('hidden');
+    }
+    document.getElementById('booking-patient-row').classList.toggle('hidden', !isAdmin);
+    document.getElementById('bookingPatientId').required = isAdmin;
+    document.getElementById('pay-cash-option').classList.toggle('hidden', !isAdmin);
+    prefillPatientName();
+  }
+
+  function showDashboard() {
+    document.getElementById('home-section').classList.add('hidden');
+    document.getElementById('auth-section').classList.add('hidden');
+    document.getElementById('invite-section').classList.add('hidden');
+    ['patient-section', 'doctor-section', 'admin-section', 'hospital-section'].forEach(id => document.getElementById(id).classList.add('hidden'));
+    document.getElementById('logout-btn').style.display = 'inline-block';
+    clearInterval(patientQueuePollTimer);
+    placeSharedCards(currentUser.role);
+
+    if (currentUser.role === 'doctor') {
+      document.getElementById('doctor-section').classList.remove('hidden');
+      document.getElementById('header-sub').textContent = `${docName(currentUser.name)} — ${currentUser.specialty}${currentUser.hospitalName ? ' · ' + currentUser.hospitalName : ''}`;
+      scheduleDoctorId = currentUser.id;
+      loadDoctorAppointments('today');
+      loadQueueControl();
+      loadDoctorPatients();
+      loadScheduleIntoForm();
+    } else if (currentUser.role === 'admin') {
+      document.getElementById('admin-section').classList.remove('hidden');
+      document.getElementById('header-sub').textContent = `Administrator — ${currentUser.name}`;
+      initAdmin();
+    } else {
+      document.getElementById('patient-section').classList.remove('hidden');
+      document.getElementById('header-sub').textContent = `Welcome, ${currentUser.name}`;
+      loadConfig();
+      loadHospitalOptions();
+      loadPatientAppointments();
+      patientQueuePollTimer = setInterval(refreshPatientQueueStatuses, 20000);
+    }
+  }
+
+  // ================= Calendar export helpers =================
+  function toICSDate(dateStr, timeStr) {
+    const [y, m, d] = dateStr.split('-');
+    const [hh, mm] = timeStr.split(':');
+    return `${y}${m}${d}T${hh}${mm}00`;
+  }
+  function addMinutesToTime(timeStr, minsToAdd) {
+    const [hh, mm] = timeStr.split(':').map(Number);
+    let total = hh * 60 + mm + minsToAdd;
+    total = ((total % 1440) + 1440) % 1440;
+    return `${pad(Math.floor(total / 60))}:${pad(total % 60)}`;
+  }
+  function buildICS(appt) {
+    const start = toICSDate(appt.date, appt.time);
+    const end = toICSDate(appt.date, appt.endTime || addMinutesToTime(appt.time, 30));
+    const summary = `Appointment with ${appt.doctorName}`;
+    const description = `${appt.hospitalName ? appt.hospitalName + '. ' : ''}Specialty: ${appt.specialty}. Token #${appt.token}. Reason: ${appt.reason || 'N/A'}`;
+    return [
+      'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Hospital Appointments//EN',
+      'BEGIN:VEVENT',
+      `UID:${appt.id}@hospital-appointments`,
+      `DTSTAMP:${start}`,
+      `DTSTART:${start}`,
+      `DTEND:${end}`,
+      `SUMMARY:${summary}`,
+      `DESCRIPTION:${description}`,
+      `LOCATION:${appt.hospitalName || 'Hospital'}`,
+      'END:VEVENT', 'END:VCALENDAR'
+    ].join('\r\n');
+  }
+  function downloadICS(id) {
+    const appt = appointmentsCache[id];
+    if (!appt) return;
+    const blob = new Blob([buildICS(appt)], { type: 'text/calendar' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = `appointment-${appt.id}.ics`;
+    document.body.appendChild(a); a.click(); a.remove();
+    URL.revokeObjectURL(url);
+  }
+  function googleCalendarLink(appt) {
+    const start = toICSDate(appt.date, appt.time);
+    const end = toICSDate(appt.date, appt.endTime || addMinutesToTime(appt.time, 30));
+    const params = new URLSearchParams({
+      action: 'TEMPLATE',
+      text: `Appointment with ${appt.doctorName}`,
+      dates: `${start}/${end}`,
+      details: `${appt.hospitalName ? appt.hospitalName + '. ' : ''}Specialty: ${appt.specialty}. Token #${appt.token}. Reason: ${appt.reason || 'N/A'}`,
+      location: appt.hospitalName || 'Hospital'
+    });
+    return `https://www.google.com/calendar/render?${params.toString()}`;
+  }
+  function calendarButtonsHTML(appt) {
+    return `
+      <div class="cal-row">
+        <button type="button" class="action-btn cal-btn" onclick="downloadICS('${appt.id}')">📥 Add to Calendar (.ics)</button>
+        <a href="${googleCalendarLink(appt)}" target="_blank" rel="noopener" style="flex:1;">
+          <button type="button" class="action-btn cal-btn" style="width:100%;">🗓️ Add to Google Calendar</button>
+        </a>
+      </div>
+    `;
+  }
+  function checklistHTML(checklist) {
+    if (!checklist || !checklist.length) return '';
+    return `
+      <div class="checklist-box">
+        <strong>Before your visit:</strong>
+        <ul>${checklist.map(c => `<li>${c}</li>`).join('')}</ul>
+      </div>
+    `;
+  }
+
+  // ================= Patient: booking =================
+  const hospitalSelect = document.getElementById('hospitalId');
+
+  // Step 1: list the hospitals
+  async function loadHospitalOptions() {
+    const list = await API('/api/hospitals');
+    hospitalSelect.innerHTML = '<option value="">Select a hospital</option>' +
+      list.map(h => `<option value="${esc(h.id)}">${esc(hospitalLabel(h))}</option>`).join('');
+
+    // Came from a hospital / doctor page? Pre-select them for the patient.
+    if (pendingPreselect && currentUser && currentUser.role === 'patient') {
+      const pre = pendingPreselect;
+      pendingPreselect = null;
+      if ([...hospitalSelect.options].some(o => o.value === pre.hospitalId)) {
+        hospitalSelect.value = pre.hospitalId;
+        await loadDoctorsList(pre.hospitalId);
+        const docSel = document.getElementById('doctorId');
+        if (pre.doctorId && [...docSel.options].some(o => o.value === pre.doctorId)) {
+          docSel.value = pre.doctorId;
+          refreshChecklistPreview();
+          refreshAvailabilityBox();
+        }
+        document.getElementById('booking-card').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        return;
+      }
+    }
+    loadDoctorsList('');
+  }
+
+  // Step 2: list only the doctors of the chosen hospital
+  async function loadDoctorsList(hospitalId) {
+    const sel = document.getElementById('doctorId');
+    if (!hospitalId) {
+      sel.innerHTML = '<option value="">Select a hospital first</option>';
+    } else {
+      const doctors = await API(`/api/doctors?hospitalId=${encodeURIComponent(hospitalId)}`);
+      sel.innerHTML = doctors.length
+        ? '<option value="">Select a doctor</option>' +
+          doctors.map(d => `<option value="${esc(d.id)}" data-specialty="${esc(d.specialty)}">${esc(d.name)}${d.qualifications ? ' (' + esc(d.qualifications) + ')' : ''} — ${esc(d.specialty)}${d.experienceYears != null ? ' · ' + d.experienceYears + ' yrs' : ''}</option>`).join('')
+        : '<option value="">No doctors at this hospital yet</option>';
+    }
+    refreshChecklistPreview();
+    refreshAvailabilityBox();
+  }
+
+  const doctorSelect = document.getElementById('doctorId');
+  const dateInput = document.getElementById('date');
+  const availabilityBox = document.getElementById('availability-box');
+  const checklistPreview = document.getElementById('checklist-preview');
+
+  hospitalSelect.addEventListener('change', () => loadDoctorsList(hospitalSelect.value));
+  doctorSelect.addEventListener('change', () => { refreshChecklistPreview(); refreshAvailabilityBox(); });
+  dateInput.addEventListener('change', () => { refreshAvailabilityBox(); });
+
+  async function refreshChecklistPreview() {
+    const opt = doctorSelect.selectedOptions[0];
+    if (!opt || !opt.dataset.specialty) { checklistPreview.classList.add('hidden'); return; }
+    try {
+      const { checklist } = await API(`/api/checklist?specialty=${encodeURIComponent(opt.dataset.specialty)}`);
+      checklistPreview.innerHTML = checklistHTML(checklist);
+      checklistPreview.classList.remove('hidden');
+    } catch (e) { checklistPreview.classList.add('hidden'); }
+  }
+
+  const timeSelect = document.getElementById('time');
+  function setTimeOptions(sessions, emptyText) {
+    const prev = timeSelect.value;
+    if (!sessions || !sessions.length) {
+      timeSelect.innerHTML = `<option value="">${emptyText}</option>`;
+      return;
+    }
+    timeSelect.innerHTML = '<option value="">Select a time</option>' +
+      sessions.map(x => `<option value="${x.start}">${formatTime12(x.start)} – ${formatTime12(x.end)}</option>`).join('');
+    if (sessions.some(x => x.start === prev)) timeSelect.value = prev;
+  }
+
+  async function refreshAvailabilityBox() {
+    const doctorId = doctorSelect.value;
+    const date = dateInput.value;
+    if (!doctorId || !date) {
+      availabilityBox.classList.add('hidden');
+      setTimeOptions([], 'Select doctor and date first');
+      return;
+    }
+    try {
+      const a = await API(`/api/availability?doctorId=${doctorId}&date=${date}`);
+      if (a.outOfWindow) {
+        availabilityBox.innerHTML = `<div class="leave-warning">⚠️ Please choose a date within the next ${a.bookingWindowDays} days.</div>`;
+        availabilityBox.classList.remove('hidden');
+        setTimeOptions([], 'Choose a date within the booking window');
+        return;
+      }
+      setTimeOptions(a.sessions, a.isLeave ? 'Doctor is not available this day' : 'No sessions available on this date');
+      let html = '';
+      if (a.isLeave) {
+        html += a.isWeeklyOff
+          ? `<div class="leave-warning">⚠️ This doctor does not see patients on ${a.weekdayName}s. Please pick another date.</div>`
+          : `<div class="leave-warning">⚠️ This doctor is on leave on ${date}. Please pick another date.</div>`;
+      } else {
+        html += `<div class="row"><span>Hours</span><span>${a.workStart}–${a.workEnd} (lunch ${a.lunchStart}–${a.lunchEnd})</span></div>`;
+        html += `<div class="row"><span>Regular slots left</span><span>${a.normalRemaining} / ${a.normalCap}</span></div>`;
+      }
+      availabilityBox.innerHTML = html;
+      availabilityBox.classList.remove('hidden');
+    } catch (e) {
+      availabilityBox.classList.add('hidden');
+      setTimeOptions([], 'Could not load time slots');
+    }
+  }
+
+  async function loadPatientAppointments() {
+    const appts = await API('/api/appointments/mine');
+    appts.forEach(a => appointmentsCache[a.id] = a);
+    const list = document.getElementById('patient-appointments-list');
+    if (!appts.length) {
+      list.innerHTML = '<div class="empty">You have no appointments yet.</div>';
+      return;
+    }
+    list.innerHTML = appts.map(a => `
+      <div class="appt ${a.status === 'cancelled' ? 'cancelled' : ''} ${a.status === 'rejected' ? 'rejected' : ''}" id="patient-appt-${a.id}">
+        <div class="appt-top">
+          <div class="appt-details">
+            <strong>${esc(a.doctorName)}</strong>
+            ${a.hospitalName ? `<span>🏥 ${esc(a.hospitalName)}</span>` : ''}
+            <span>${esc(a.specialty)} · ${a.date} · ${esc(timeRange(a))}</span>
+            ${a.reason ? `<span>Reason: ${esc(a.reason)}</span>` : ''}
+            <div class="badge-row">
+              <span class="badge status-${a.status}">${a.status}</span>
+              <span class="badge type-${a.type}">${a.type === 'emergency' ? 'Urgent' : 'Regular'}</span>
+              <span class="badge token-badge">Token #${a.token}</span>
+              ${a.amountPaid ? `<span class="badge paid-badge">Paid ₹${a.amountPaid}</span>` : ''}
+            </div>
+            <div class="queue-status hidden" id="queue-status-${a.id}"></div>
+          </div>
+          ${a.status === 'confirmed'
+            ? `<button class="action-btn cancel-btn" onclick="cancelAppointment('${a.id}')">Cancel</button>`
+            : ''}
+        </div>
+        ${a.status === 'confirmed' ? calendarButtonsHTML(a) : ''}
+        ${a.status === 'confirmed' ? checklistHTML(a.checklist) : ''}
+      </div>
+    `).join('');
+    refreshPatientQueueStatuses();
+  }
+
+  async function refreshPatientQueueStatuses() {
+    const confirmedAppts = Object.values(appointmentsCache).filter(a => a.status === 'confirmed');
+    const seen = new Set();
+    for (const a of confirmedAppts) {
+      const key = `${a.doctorId}|${a.date}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      try {
+        const q = await API(`/api/queue?doctorId=${a.doctorId}&date=${a.date}`);
+        confirmedAppts.filter(x => x.doctorId === a.doctorId && x.date === a.date).forEach(x => {
+          const el = document.getElementById(`queue-status-${x.id}`);
+          if (!el) return;
+          el.classList.remove('hidden');
+          el.textContent = x.token <= q.nowServing
+            ? `✅ Already called (Now serving #${q.nowServing})`
+            : `⏳ Now serving #${q.nowServing} of ${q.totalTokens} — you are #${x.token}`;
+        });
+      } catch (e) { /* ignore */ }
+    }
+  }
+
+  // ----- Booking fee + payment (demo checkout) -----
+  let appointmentFee = 100;
+  let pendingBooking = null;
+  const bookBtn = document.getElementById('book-btn');
+  const payModal = document.getElementById('pay-modal');
+  const payConfirmBtn = document.getElementById('pay-confirm-btn');
+  const bookMessage = document.getElementById('message');
+
+  function updateFeeLabels() {
+    bookBtn.textContent = `Pay ₹${appointmentFee} & Book Appointment`;
+    payConfirmBtn.textContent = `Pay ₹${appointmentFee}`;
+    document.getElementById('pay-amount-num').textContent = appointmentFee;
+  }
+  let bookingWindowDays = 7;
+  async function loadConfig() {
+    try {
+      const c = await API('/api/config');
+      appointmentFee = c.appointmentFee;
+      if (c.bookingWindowDays) bookingWindowDays = c.bookingWindowDays;
+    } catch (e) {}
+    updateFeeLabels();
+    setBookingDateLimits();
+  }
+  // Only today ... today + (days - 1) can be picked in the date box
+  function setBookingDateLimits() {
+    const last = new Date();
+    last.setDate(last.getDate() + bookingWindowDays - 1);
+    const lastStr = `${last.getFullYear()}-${pad(last.getMonth() + 1)}-${pad(last.getDate())}`;
+    dateInput.min = todayStr();
+    dateInput.max = lastStr;
+    document.getElementById('date-hint').textContent = `You can book from today up to ${bookingWindowDays} days ahead (until ${lastStr}).`;
+    if (dateInput.value && (dateInput.value < dateInput.min || dateInput.value > dateInput.max)) dateInput.value = '';
+  }
+  function closePayModal() { payModal.classList.add('hidden'); }
+
+  // Step 1: patient fills the form and presses "Pay ₹100 & Book Appointment" -> show checkout
+  document.getElementById('booking-form').addEventListener('submit', (e) => {
+    e.preventDefault();
+    bookMessage.textContent = ''; bookMessage.className = '';
+    document.getElementById('booking-result').innerHTML = '';
+
+    const doctorName = doctorSelect.selectedOptions[0] ? doctorSelect.selectedOptions[0].textContent : '';
+    const time = document.getElementById('time').value;
+    const isAdminBooking = currentUser.role === 'admin';
+    const patientSel = document.getElementById('bookingPatientId');
+    pendingBooking = {
+      ...(isAdminBooking ? { patientId: patientSel.value } : {}),
+      hospitalId: hospitalSelect.value,
+      doctorId: doctorSelect.value,
+      date: dateInput.value,
+      time,
+      reason: document.getElementById('reason').value,
+      patientFullName: document.getElementById('patientFullName').value,
+      patientAge: document.getElementById('patientAge').value,
+      patientGender: document.getElementById('patientGender').value,
+      patientAddress: document.getElementById('patientAddress').value
+    };
+    const timeLabel = document.getElementById('time').selectedOptions[0].textContent;
+    const hospitalName = hospitalSelect.selectedOptions[0] ? hospitalSelect.selectedOptions[0].textContent : '';
+    document.getElementById('pay-summary').innerHTML =
+      `Patient: ${esc(pendingBooking.patientFullName)}${isAdminBooking ? ' (account: ' + esc(patientSel.selectedOptions[0].textContent) + ')' : ''}<br>${esc(hospitalName)}<br>${esc(doctorName)}<br>${pendingBooking.date}, ${esc(timeLabel)}`;
+    updateFeeLabels();
+    payModal.classList.remove('hidden');
+  });
+
+  document.getElementById('pay-cancel-btn').addEventListener('click', closePayModal);
+  payModal.addEventListener('click', (e) => { if (e.target === payModal) closePayModal(); });
+
+  // Step 2: patient pays -> the appointment is booked and the payment recorded together
+  payConfirmBtn.addEventListener('click', async () => {
+    if (!pendingBooking) return;
+    const method = document.querySelector('input[name="pay-method"]:checked').value;
+    const resultEl = document.getElementById('booking-result');
+    payConfirmBtn.disabled = true;
+    payConfirmBtn.textContent = 'Processing payment…';
+    await new Promise(r => setTimeout(r, 900)); // pretend to talk to a payment gateway
+    try {
+      const appt = await API('/api/appointments', {
+        method: 'POST',
+        body: JSON.stringify({ ...pendingBooking, paymentMethod: method })
+      });
+      appointmentsCache[appt.id] = appt;
+      closePayModal();
+      bookMessage.textContent =
+        `Payment of ₹${appt.amountPaid} received (ref ${appt.paymentRef}). Appointment booked! Your token number is #${appt.token}.`;
+      bookMessage.className = 'success';
+      resultEl.innerHTML = currentUser.role === 'admin' ? '' : calendarButtonsHTML(appt) + checklistHTML(appt.checklist);
+      document.getElementById('booking-form').reset();
+      prefillPatientName();
+      loadDoctorsList('');
+      setTimeOptions([], 'Select doctor and date first');
+      availabilityBox.classList.add('hidden');
+      checklistPreview.classList.add('hidden');
+      pendingBooking = null;
+      if (currentUser.role === 'admin') loadAdminPatientOptions(); else loadPatientAppointments();
+    } catch (err) {
+      closePayModal(); // nothing was charged or booked
+      bookMessage.textContent = err.message + ' You have not been charged.';
+      bookMessage.className = 'error';
+      refreshAvailabilityBox();
+    } finally {
+      payConfirmBtn.disabled = false;
+      updateFeeLabels();
+    }
+  });
+
+  async function cancelAppointment(id) {
+    if (!confirm('Cancel this appointment?')) return;
+    await API(`/api/appointments/${id}/cancel`, { method: 'PATCH' });
+    loadPatientAppointments();
+  }
+
+  // ================= Doctor: appointments dashboard =================
+  let currentRange = 'today';
+  const rangeTodayBtn = document.getElementById('range-today');
+  const range7DaysBtn = document.getElementById('range-7days');
+  const rangeHistoryBtn = document.getElementById('range-history');
+  rangeTodayBtn.addEventListener('click', () => loadDoctorAppointments('today'));
+  range7DaysBtn.addEventListener('click', () => loadDoctorAppointments('7days'));
+  rangeHistoryBtn.addEventListener('click', () => loadDoctorHistory());
+
+  function markRangeTab(range) {
+    currentRange = range;
+    rangeTodayBtn.classList.toggle('active', range === 'today');
+    range7DaysBtn.classList.toggle('active', range === '7days');
+    rangeHistoryBtn.classList.toggle('active', range === 'history');
+    document.getElementById('history-tools').classList.toggle('hidden', range !== 'history');
+  }
+
+  async function loadDoctorAppointments(range) {
+    markRangeTab(range);
+
+    const [todayData, weekData] = await Promise.all([
+      API('/api/appointments/doctor?range=today'),
+      API('/api/appointments/doctor?range=7days')
+    ]);
+    [...todayData.appointments, ...weekData.appointments].forEach(a => appointmentsCache[a.id] = a);
+
+    const activeCount = arr => arr.filter(a => a.status === 'confirmed').length;
+    document.getElementById('stat-today').textContent = activeCount(todayData.appointments);
+    document.getElementById('stat-upcoming').textContent = activeCount(weekData.appointments);
+
+    const data = range === 'today' ? todayData : weekData;
+    renderDoctorAppointments(data.days, data.appointments);
+  }
+
+  // ----- History: every past patient this doctor has seen (newest first) -----
+  let historyCache = [];
+  async function loadDoctorHistory() {
+    markRangeTab('history');
+    const list = document.getElementById('doctor-appointments-list');
+    list.innerHTML = '<div class="empty">Loading history…</div>';
+    try {
+      historyCache = await API('/api/appointments/doctor/history');
+    } catch (err) {
+      list.innerHTML = `<div class="empty error">${esc(err.message)}</div>`;
+      return;
+    }
+    renderDoctorHistory();
+  }
+  function renderDoctorHistory() {
+    const list = document.getElementById('doctor-appointments-list');
+    const q = document.getElementById('history-search').value.trim().toLowerCase();
+    const rows = historyCache.filter(a => !q || (a.patientName || '').toLowerCase().includes(q));
+    const patients = new Set(rows.map(a => `${a.patientId}|${(a.patientName || '').toLowerCase()}`));
+    document.getElementById('history-summary').textContent =
+      `${rows.length} past visit${rows.length === 1 ? '' : 's'} · ${patients.size} patient${patients.size === 1 ? '' : 's'}`;
+    if (!rows.length) {
+      list.innerHTML = `<div class="empty">${historyCache.length ? 'No patients match your search.' : 'No past patients yet.'}</div>`;
+      return;
+    }
+    const days = [...new Set(rows.map(a => a.date))]; // already newest first
+    list.innerHTML = days.map(day => `
+      <div class="day-group">
+        <h3>${esc(day)}</h3>
+        ${rows.filter(a => a.date === day).map(a => `
+          <div class="appt">
+            <div class="appt-top">
+              <div class="appt-details">
+                <strong>${esc(a.patientName)}</strong>
+                <span>${esc(timeRange(a))}${a.patientAge != null ? ' · ' + esc(a.patientAge) + ' yrs · ' + esc(a.patientGender || '') : ''}</span>
+                ${a.patientAddress ? `<span>📍 ${esc(a.patientAddress)}</span>` : ''}
+                <span>Phone: ${esc(a.phone || 'n/a')}</span>
+                ${a.reason ? `<span>Reason: ${esc(a.reason)}</span>` : ''}
+                <div class="badge-row"><span class="badge token-badge">Token #${a.token}</span></div>
+              </div>
+            </div>
+          </div>`).join('')}
+      </div>`).join('');
+  }
+  document.getElementById('history-search').addEventListener('input', renderDoctorHistory);
+
+  function renderDoctorAppointments(days, appointments) {
+    const list = document.getElementById('doctor-appointments-list');
+    if (!appointments.length) {
+      list.innerHTML = '<div class="empty">No appointments in this period.</div>';
+      return;
+    }
+    list.innerHTML = days.map(day => {
+      const dayAppts = appointments.filter(a => a.date === day);
+      if (!dayAppts.length) return '';
+      return `
+        <div class="day-group">
+          <h3>${day}</h3>
+          ${dayAppts.map(a => `
+            <div class="appt ${a.status === 'cancelled' ? 'cancelled' : ''} ${a.status === 'rejected' ? 'rejected' : ''}">
+              <div class="appt-top">
+                <div class="appt-details">
+                  <strong>${esc(timeRange(a))} — ${esc(a.patientName)}</strong>
+                  ${a.patientAge != null ? `<span>${esc(a.patientAge)} yrs · ${esc(a.patientGender || '')}</span>` : ''}
+                  ${a.patientAddress ? `<span>📍 ${esc(a.patientAddress)}</span>` : ''}
+                  <span>Phone: ${esc(a.phone || 'n/a')}</span>
+                  ${a.reason ? `<span>Reason: ${esc(a.reason)}</span>` : ''}
+                  <div class="badge-row">
+                    <span class="badge status-${a.status}">${a.status}</span>
+                    <span class="badge type-${a.type}">${a.type === 'emergency' ? 'Urgent' : 'Regular'}</span>
+                    <span class="badge token-badge">Token #${a.token}</span>
+                  </div>
+                </div>
+                ${a.status === 'confirmed'
+                  ? `<button class="action-btn reject-btn" onclick="rejectAppointment('${a.id}')">Reject</button>`
+                  : ''}
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }).join('') || '<div class="empty">No appointments in this period.</div>';
+  }
+
+  async function rejectAppointment(id) {
+    if (!confirm('Reject this appointment?')) return;
+    await API(`/api/appointments/${id}/reject`, { method: 'PATCH' });
+    loadDoctorAppointments(currentRange);
+    loadQueueControl();
+  }
+
+  // ================= Doctor: live queue control =================
+  async function loadQueueControl() {
+    const q = await API(`/api/queue?doctorId=${currentUser.id}&date=${todayStr()}`);
+    document.getElementById('now-serving-num').textContent = q.nowServing;
+    document.getElementById('total-tokens-num').textContent = q.totalTokens;
+  }
+  document.getElementById('queue-next-btn').addEventListener('click', async () => {
+    const q = await API('/api/queue/next', { method: 'PATCH', body: JSON.stringify({ date: todayStr() }) });
+    document.getElementById('now-serving-num').textContent = q.nowServing;
+    document.getElementById('total-tokens-num').textContent = q.totalTokens;
+  });
+  document.getElementById('queue-reset-btn').addEventListener('click', async () => {
+    if (!confirm('Reset the queue back to #0?')) return;
+    const q = await API('/api/queue/reset', { method: 'PATCH', body: JSON.stringify({ date: todayStr() }) });
+    document.getElementById('now-serving-num').textContent = q.nowServing;
+    document.getElementById('total-tokens-num').textContent = q.totalTokens;
+  });
+
+  // ================= Doctor: schedule & leave management =================
+  async function loadScheduleIntoForm() {
+    const s = await API(`/api/schedule/${scheduleDoctorId}`);
+    document.getElementById('sched-work-start').value = s.workStart;
+    document.getElementById('sched-work-end').value = s.workEnd;
+    document.getElementById('sched-lunch-start').value = s.lunchStart;
+    document.getElementById('sched-lunch-end').value = s.lunchEnd;
+    document.getElementById('sched-slots').value = s.slotsPerDay;
+    document.getElementById('sched-emergency-pct').value = s.emergencyPercent;
+    setWeeklyOffChecks(s.weeklyOffDays || []);
+    calWeeklyOff = s.weeklyOffDays || [];
+    calLeave = new Set(s.leaveDates);
+    initLeaveCalendar();
+    renderLeaveList(s.leaveDates);
+    renderBlockList(s.blockedSlots);
+  }
+
+  document.getElementById('save-schedule-btn').addEventListener('click', async () => {
+    const msg = document.getElementById('schedule-message');
+    msg.textContent = ''; msg.className = '';
+    try {
+      await API('/api/schedule', {
+        method: 'PUT',
+        body: JSON.stringify({
+          doctorId: scheduleDoctorId,
+          workStart: document.getElementById('sched-work-start').value,
+          workEnd: document.getElementById('sched-work-end').value,
+          lunchStart: document.getElementById('sched-lunch-start').value,
+          lunchEnd: document.getElementById('sched-lunch-end').value,
+          slotsPerDay: document.getElementById('sched-slots').value,
+          emergencyPercent: document.getElementById('sched-emergency-pct').value
+        })
+      });
+      msg.textContent = 'Working hours saved.';
+      msg.className = 'success';
+    } catch (err) {
+      msg.textContent = err.message;
+      msg.className = 'error';
+    }
+  });
+
+  function renderLeaveList(leaveDates) {
+    const el = document.getElementById('leave-list');
+    if (!leaveDates.length) { el.innerHTML = '<div class="empty">No leave days scheduled.</div>'; return; }
+    el.innerHTML = leaveDates.sort().map(d => `
+      <div class="list-item-row">
+        <span>${d}</span>
+        <button class="remove-x" onclick="removeLeave('${d}')">×</button>
+      </div>
+    `).join('');
+  }
+  // ----- Weekly off days -----
+  function setWeeklyOffChecks(days) {
+    document.querySelectorAll('#weekly-off-row input').forEach(cb => {
+      cb.checked = days.includes(Number(cb.value));
+    });
+  }
+  document.getElementById('save-weekly-off-btn').addEventListener('click', async () => {
+    const msg = document.getElementById('weekly-message');
+    msg.textContent = ''; msg.className = '';
+    const days = [...document.querySelectorAll('#weekly-off-row input:checked')].map(cb => Number(cb.value));
+    try {
+      const s = await API('/api/schedule', { method: 'PUT', body: JSON.stringify({ doctorId: scheduleDoctorId, weeklyOffDays: days }) });
+      calWeeklyOff = s.weeklyOffDays || [];
+      // drop any selected dates that are now weekly off days
+      [...calSelected].forEach(ds => { if (calWeeklyOff.includes(weekdayOfStr(ds))) calSelected.delete(ds); });
+      renderLeaveCalendar();
+      msg.textContent = days.length ? 'Weekly off days saved.' : 'No weekly off days set.';
+      msg.className = 'success';
+    } catch (err) {
+      msg.textContent = err.message;
+      msg.className = 'error';
+    }
+  });
+
+  // ----- Multi-select leave calendar -----
+  let calYear, calMonth;            // month is 0-11
+  let calSelected = new Set();      // dates tapped but not saved yet
+  let calLeave = new Set();         // dates already marked as leave
+  let calWeeklyOff = [];            // weekday numbers that are off every week
+
+  function weekdayOfStr(ds) {
+    const [y, m, d] = ds.split('-').map(Number);
+    return new Date(y, m - 1, d).getDay();
+  }
+  function initLeaveCalendar() {
+    const now = new Date();
+    calYear = now.getFullYear();
+    calMonth = now.getMonth();
+    calSelected.clear();
+    renderLeaveCalendar();
+  }
+  function calShift(delta) {
+    calMonth += delta;
+    if (calMonth < 0) { calMonth = 11; calYear--; }
+    if (calMonth > 11) { calMonth = 0; calYear++; }
+    renderLeaveCalendar();
+  }
+  function calToggle(ds) {
+    if (calSelected.has(ds)) calSelected.delete(ds); else calSelected.add(ds);
+    renderLeaveCalendar();
+  }
+  function renderLeaveCalendar() {
+    const el = document.getElementById('leave-cal');
+    const first = new Date(calYear, calMonth, 1);
+    const daysInMonth = new Date(calYear, calMonth + 1, 0).getDate();
+    const startDow = first.getDay();
+    const title = first.toLocaleString(undefined, { month: 'long', year: 'numeric' });
+    const today = todayStr();
+
+    let html = `<div class="cal-head">
+      <button type="button" class="cal-nav" onclick="calShift(-1)">‹</button>
+      <strong>${title}</strong>
+      <button type="button" class="cal-nav" onclick="calShift(1)">›</button>
+    </div><div class="cal-grid">`;
+    html += ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'].map(d => `<div class="cal-dow">${d}</div>`).join('');
+    for (let i = 0; i < startDow; i++) html += '<div></div>';
+
+    for (let d = 1; d <= daysInMonth; d++) {
+      const ds = `${calYear}-${pad(calMonth + 1)}-${pad(d)}`;
+      const dow = (startDow + d - 1) % 7;
+      let cls = 'cal-day', click = '';
+      if (ds < today) cls += ' past';
+      else if (calWeeklyOff.includes(dow)) cls += ' weekly-off';
+      else if (calLeave.has(ds)) cls += ' on-leave';
+      else {
+        click = ` onclick="calToggle('${ds}')"`;
+        if (calSelected.has(ds)) cls += ' selected';
+      }
+      html += `<div class="${cls}"${click}>${d}</div>`;
+    }
+    html += `</div><div class="cal-legend">
+      <span><i style="background:var(--primary)"></i>Selected</span>
+      <span><i style="background:var(--danger-bg);border:1px solid #fecaca"></i>On leave</span>
+      <span><i style="background:#e5e7eb"></i>Weekly off</span>
+    </div>`;
+    el.innerHTML = html;
+
+    const btn = document.getElementById('add-leave-btn');
+    btn.disabled = calSelected.size === 0;
+    btn.textContent = calSelected.size ? `Mark ${calSelected.size} selected day${calSelected.size > 1 ? 's' : ''} as leave` : 'Mark selected as leave';
+  }
+
+  document.getElementById('add-leave-btn').addEventListener('click', async () => {
+    const msg = document.getElementById('leave-message');
+    msg.textContent = ''; msg.className = '';
+    const dates = [...calSelected].sort();
+    if (!dates.length) return;
+    try {
+      const s = await API('/api/schedule/leave', { method: 'POST', body: JSON.stringify({ doctorId: scheduleDoctorId, dates }) });
+      calLeave = new Set(s.leaveDates);
+      calSelected.clear();
+      renderLeaveCalendar();
+      renderLeaveList(s.leaveDates);
+      msg.textContent = `${dates.length} leave day${dates.length > 1 ? 's' : ''} saved.`;
+      msg.className = 'success';
+    } catch (err) {
+      msg.textContent = err.message;
+      msg.className = 'error';
+    }
+  });
+  async function removeLeave(date) {
+    const s = await API(`/api/schedule/leave/${date}?doctorId=${encodeURIComponent(scheduleDoctorId)}`, { method: 'DELETE' });
+    calLeave = new Set(s.leaveDates);
+    renderLeaveCalendar();
+    renderLeaveList(s.leaveDates);
+  }
+
+  function renderBlockList(blocks) {
+    const el = document.getElementById('block-list');
+    if (!blocks.length) { el.innerHTML = '<div class="empty">No blocked time ranges.</div>'; return; }
+    el.innerHTML = blocks.slice().sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start)).map(b => `
+      <div class="list-item-row">
+        <span>${b.date}: ${b.start}–${b.end}</span>
+        <button class="remove-x" onclick="removeBlock('${b.id}')">×</button>
+      </div>
+    `).join('');
+  }
+  document.getElementById('add-block-btn').addEventListener('click', async () => {
+    const date = document.getElementById('block-date').value;
+    const start = document.getElementById('block-start').value;
+    const end = document.getElementById('block-end').value;
+    const msg = document.getElementById('schedule-message');
+    if (!date || !start || !end) return;
+    try {
+      const s = await API('/api/schedule/block', { method: 'POST', body: JSON.stringify({ doctorId: scheduleDoctorId, date, start, end }) });
+      renderBlockList(s.blockedSlots);
+      document.getElementById('block-date').value = '';
+      document.getElementById('block-start').value = '';
+      document.getElementById('block-end').value = '';
+    } catch (err) {
+      msg.textContent = err.message;
+      msg.className = 'error';
+    }
+  });
+  async function removeBlock(id) {
+    const s = await API(`/api/schedule/block/${id}?doctorId=${encodeURIComponent(scheduleDoctorId)}`, { method: 'DELETE' });
+    renderBlockList(s.blockedSlots);
+  }
+
+
+  // ================= Doctor: my patients (limited details) =================
+  async function loadDoctorPatients() {
+    const el = document.getElementById('doctor-patients-list');
+    try {
+      const list = await API('/api/doctor/patients');
+      el.innerHTML = list.length ? list.map(p => `
+        <div class="list-item-row">
+          <span><strong>${esc(p.name)}</strong><br>${esc(p.phone || 'no phone')}</span>
+          <span style="text-align:right;">${p.bookings} booking${p.bookings === 1 ? '' : 's'}<br>last: ${esc(p.lastVisit)}</span>
+        </div>`).join('') : '<div class="empty">No patients have booked with you yet.</div>';
+    } catch (e) { el.innerHTML = '<div class="empty">Could not load patients.</div>'; }
+  }
+
+  // ================= Doctor invitation page (?invite=TOKEN) =================
+  let inviteToken = null;
+  async function showInvitePage(token) {
+    inviteToken = token;
+    ['home-section', 'auth-section', 'patient-section', 'doctor-section', 'admin-section', 'hospital-section'].forEach(id => document.getElementById(id).classList.add('hidden'));
+    document.getElementById('invite-section').classList.remove('hidden');
+    const details = document.getElementById('invite-details');
+    const form = document.getElementById('invite-form');
+    const msg = document.getElementById('invite-message');
+    try {
+      const inv = await API(`/api/invitations/${encodeURIComponent(token)}`);
+      details.innerHTML = `<div class="row"><span>Name</span><span>${esc(inv.name)}</span></div>
+        <div class="row"><span>Email</span><span>${esc(inv.email)}</span></div>
+        <div class="row"><span>Specialization</span><span>${esc(inv.specialty)}</span></div>
+        ${inv.qualifications ? `<div class="row"><span>Qualifications</span><span>${esc(inv.qualifications)}</span></div>` : ''}
+        <div class="row"><span>Hospital</span><span>${esc(inv.hospitalName)}</span></div>`;
+      form.classList.remove('hidden');
+    } catch (err) {
+      details.innerHTML = '';
+      form.classList.add('hidden');
+      msg.className = 'error';
+      msg.textContent = err.message;
+    }
+  }
+  document.getElementById('invite-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const msg = document.getElementById('invite-message');
+    msg.textContent = ''; msg.className = '';
+    const p1 = document.getElementById('invite-password').value;
+    if (p1 !== document.getElementById('invite-password2').value) {
+      msg.className = 'error'; msg.textContent = 'The two passwords do not match.'; return;
+    }
+    try {
+      const data = await API(`/api/invitations/${encodeURIComponent(inviteToken)}/accept`, {
+        method: 'POST', body: JSON.stringify({ password: p1 })
+      });
+      history.replaceState(null, '', location.pathname); // remove the token from the address bar
+      onLoggedIn(data);
+    } catch (err) { msg.className = 'error'; msg.textContent = err.message; }
+  });
+  document.getElementById('invite-home-btn').addEventListener('click', () => {
+    history.replaceState(null, '', location.pathname);
+    showHome();
+  });
+
+  // ================= Admin dashboard =================
+  const adminTabs = document.getElementById('admin-tabs');
+  adminTabs.addEventListener('click', (e) => {
+    const btn = e.target.closest('button[data-tab]');
+    if (btn) showAdminTab(btn.dataset.tab);
+  });
+
+  function showAdminTab(name) {
+    adminTabs.querySelectorAll('button').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
+    document.querySelectorAll('.admin-panel').forEach(p => p.classList.toggle('hidden', p.id !== 'admin-tab-' + name));
+    if (name === 'appointments') loadAdminAppointments();
+    if (name === 'doctors') loadAdminDoctors();
+    if (name === 'hospitals') loadAdminHospitals();
+    if (name === 'patients') loadAdminPatients();
+    if (name === 'book') prepareAdminBooking();
+    if (name === 'availability') prepareAdminAvailability();
+  }
+
+  async function initAdmin() {
+    await loadAdminHospitalSelects();
+    showAdminTab('appointments');
+  }
+
+  async function loadAdminHospitalSelects() {
+    const list = await API('/api/hospitals');
+    document.getElementById('adm-appt-hospital').innerHTML =
+      '<option value="">All hospitals</option>' + list.map(h => `<option value="${esc(h.id)}">${esc(hospitalLabel(h))}</option>`).join('');
+    document.getElementById('adm-doc-hospital').innerHTML =
+      '<option value="">Select a hospital</option>' + list.map(h => `<option value="${esc(h.id)}">${esc(hospitalLabel(h))}</option>`).join('');
+    return list;
+  }
+
+  // ----- all appointments -----
+  document.getElementById('adm-appt-apply').addEventListener('click', loadAdminAppointments);
+  async function loadAdminAppointments() {
+    const el = document.getElementById('adm-appt-list');
+    const q = new URLSearchParams();
+    const date = document.getElementById('adm-appt-date').value;
+    const status = document.getElementById('adm-appt-status').value;
+    const hosp = document.getElementById('adm-appt-hospital').value;
+    if (date) q.set('date', date);
+    if (status) q.set('status', status);
+    if (hosp) q.set('hospitalId', hosp);
+    try {
+      const list = await API('/api/admin/appointments?' + q.toString());
+      el.innerHTML = list.length ? list.map(a => `
+        <div class="appt ${a.status === 'cancelled' ? 'cancelled' : ''} ${a.status === 'rejected' ? 'rejected' : ''}">
+          <div class="appt-top">
+            <div class="appt-details">
+              <strong>${esc(a.patientName)} → ${esc(docName(a.doctorName))}</strong>
+              <span>🏥 ${esc(a.hospitalName || '—')} · ${esc(a.specialty)}</span>
+              <span>${esc(a.date)} · ${esc(timeRange(a))}${a.phone ? ' · 📞 ' + esc(a.phone) : ''}</span>
+              ${a.patientAge != null ? `<span>${esc(a.patientAge)} yrs · ${esc(a.patientGender || '')}${a.patientAddress ? ' · 📍 ' + esc(a.patientAddress) : ''}</span>` : ''}
+              <div class="badge-row">
+                <span class="badge status-${esc(a.status)}">${esc(a.status)}</span>
+                <span class="badge token-badge">Token #${a.token}</span>
+                ${a.amountPaid ? `<span class="badge paid-badge">Paid ₹${a.amountPaid}</span>` : ''}
+              </div>
+            </div>
+            ${a.status === 'confirmed' ? `<button class="action-btn cancel-btn" onclick="adminCancelAppointment('${esc(a.id)}')">Cancel</button>` : ''}
+          </div>
+        </div>`).join('') : '<div class="empty">No appointments found.</div>';
+    } catch (err) { el.innerHTML = `<div class="empty error">${esc(err.message)}</div>`; }
+  }
+  async function adminCancelAppointment(id) {
+    if (!confirm('Cancel this appointment?')) return;
+    try { await API(`/api/appointments/${id}/cancel`, { method: 'PATCH' }); } catch (err) { alert(err.message); }
+    loadAdminAppointments();
+  }
+
+  // ----- doctors: create profile + invitation -----
+  function showInviteResult(r, name) {
+    const box = document.getElementById('adm-invite-box');
+    box.innerHTML = `
+      <div>${r.emailSent
+        ? `✅ Invitation emailed to ${esc(name)}.`
+        : `⚠️ ${esc(r.emailNote || 'The email was not sent.')} Send this link to ${esc(name)} yourself:`}</div>
+      <input type="text" id="adm-invite-link" readonly value="${esc(r.inviteLink)}" onclick="this.select()">
+      <button type="button" class="action-btn neutral-btn" onclick="copyInviteLink()">Copy link</button>
+      <div class="hint">The link can be used once and expires in 7 days.</div>`;
+    box.classList.remove('hidden');
+    box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+  function copyInviteLink() {
+    const input = document.getElementById('adm-invite-link');
+    input.select();
+    if (navigator.clipboard) navigator.clipboard.writeText(input.value).catch(() => document.execCommand('copy'));
+    else document.execCommand('copy');
+  }
+
+  document.getElementById('adm-doctor-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const msg = document.getElementById('adm-doc-message');
+    msg.textContent = ''; msg.className = '';
+    document.getElementById('adm-invite-box').classList.add('hidden');
+    try {
+      const r = await API('/api/admin/doctors', {
+        method: 'POST',
+        body: JSON.stringify({
+          name: document.getElementById('adm-doc-name').value,
+          email: document.getElementById('adm-doc-email').value,
+          phone: document.getElementById('adm-doc-phone').value,
+          specialty: document.getElementById('adm-doc-specialty').value,
+          qualifications: document.getElementById('adm-doc-qual').value,
+          experienceYears: document.getElementById('adm-doc-exp').value,
+          hospitalId: document.getElementById('adm-doc-hospital').value,
+          workStart: document.getElementById('adm-doc-start').value,
+          workEnd: document.getElementById('adm-doc-end').value
+        })
+      });
+      msg.className = 'success';
+      msg.textContent = 'Doctor profile created.';
+      showInviteResult(r, r.doctor.name);
+      e.target.reset();
+      loadAdminDoctors();
+    } catch (err) { msg.className = 'error'; msg.textContent = err.message; }
+  });
+
+  let adminDoctorsCache = [];
+  async function loadAdminDoctors() {
+    const el = document.getElementById('adm-doctors-list');
+    try {
+      const list = await API('/api/admin/doctors');
+      adminDoctorsCache = list;
+      el.innerHTML = list.length ? list.map(d => `
+        <div class="appt">
+          <div class="appt-details">
+            <strong>${esc(docName(d.name))}</strong>
+            <span>${esc(d.specialty || '')}${d.qualifications ? ' · ' + esc(d.qualifications) : ''}</span>
+            <span>🩺 Experience: ${d.experienceYears == null ? 'not set' : d.experienceYears + (d.experienceYears === 1 ? ' year' : ' years')}</span>
+            <span>🏥 ${esc(d.hospitalName || '—')} · ${esc(d.email)}</span>
+            <div class="badge-row"><span class="badge st-${esc(d.status)}">${esc(d.status)}</span></div>
+          </div>
+          <div class="row-actions">
+            <button class="action-btn neutral-btn" onclick="adminSetExperience('${esc(d.id)}')">Set experience</button>
+            ${d.status === 'invited' ? `
+              <button class="action-btn neutral-btn" onclick="adminResendInvite('${esc(d.id)}')">Resend link</button>
+              <button class="action-btn reject-btn" onclick="adminWithdrawInvite('${esc(d.id)}')">Withdraw</button>` : ''}
+            ${d.status === 'active' ? `<button class="action-btn reject-btn" onclick="adminSetStatus('${esc(d.id)}', 'suspended', loadAdminDoctors)">Suspend</button>` : ''}
+            ${d.status === 'suspended' ? `<button class="action-btn ok-btn" onclick="adminSetStatus('${esc(d.id)}', 'active', loadAdminDoctors)">Reactivate</button>` : ''}
+          </div>
+        </div>`).join('') : '<div class="empty">No doctors yet. Add one above.</div>';
+    } catch (err) { el.innerHTML = `<div class="empty error">${esc(err.message)}</div>`; }
+  }
+  async function adminSetExperience(id) {
+    const doc = adminDoctorsCache.find(d => d.id === id);
+    if (!doc) return;
+    const v = prompt(`Work experience of ${docName(doc.name)} (whole years):`, doc.experienceYears == null ? '' : doc.experienceYears);
+    if (v === null) return;
+    try {
+      await API(`/api/admin/doctors/${id}/experience`, { method: 'PATCH', body: JSON.stringify({ experienceYears: v }) });
+    } catch (err) { alert(err.message); }
+    loadAdminDoctors();
+  }
+  async function adminResendInvite(id) {
+    const doc = adminDoctorsCache.find(d => d.id === id);
+    try {
+      const r = await API(`/api/admin/doctors/${id}/resend-invite`, { method: 'POST' });
+      showInviteResult(r, doc ? doc.name : 'the doctor');
+    } catch (err) { alert(err.message); }
+  }
+  async function adminWithdrawInvite(id) {
+    if (!confirm('Withdraw this invitation and delete the unused doctor profile?')) return;
+    try { await API(`/api/admin/doctors/${id}/invite`, { method: 'DELETE' }); } catch (err) { alert(err.message); }
+    loadAdminDoctors();
+  }
+  async function adminSetStatus(id, status, reload) {
+    const verb = status === 'suspended' ? 'Suspend' : 'Reactivate';
+    if (!confirm(`${verb} this account?`)) return;
+    try { await API(`/api/admin/users/${id}/status`, { method: 'PATCH', body: JSON.stringify({ status }) }); }
+    catch (err) { alert(err.message); }
+    reload();
+  }
+
+  // ----- hospitals -----
+  async function loadAdminHospitals() {
+    const el = document.getElementById('adm-hospitals-list');
+    const list = await loadAdminHospitalSelects();
+    el.innerHTML = list.length ? list.map(h => `
+      <div class="list-item-row">
+        <span><strong>${esc(h.name)}</strong>${h.city ? '<br>' + esc(h.city) : ''}</span>
+        <span>${h.doctorCount} doctor${h.doctorCount === 1 ? '' : 's'}</span>
+      </div>`).join('') : '<div class="empty">No hospitals yet.</div>';
+  }
+  document.getElementById('adm-hospital-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const msg = document.getElementById('adm-hosp-message');
+    msg.textContent = ''; msg.className = '';
+    try {
+      await API('/api/hospitals', {
+        method: 'POST',
+        body: JSON.stringify({
+          name: document.getElementById('adm-hosp-name').value,
+          city: document.getElementById('adm-hosp-city').value
+        })
+      });
+      msg.className = 'success'; msg.textContent = 'Hospital added.';
+      e.target.reset();
+      loadAdminHospitals();
+    } catch (err) { msg.className = 'error'; msg.textContent = err.message; }
+  });
+
+  // ----- patients -----
+  let adminPatients = [];
+  async function loadAdminPatients() {
+    try { adminPatients = await API('/api/admin/patients'); } catch (e) { adminPatients = []; }
+    renderAdminPatients();
+  }
+  function renderAdminPatients() {
+    const q = document.getElementById('adm-patient-search').value.trim().toLowerCase();
+    const list = adminPatients.filter(p => !q || [p.name, p.email, p.phone].some(v => (v || '').toLowerCase().includes(q)));
+    document.getElementById('adm-patients-list').innerHTML = list.length ? list.map(p => `
+      <div class="appt">
+        <div class="appt-top">
+          <div class="appt-details">
+            <strong>${esc(p.name)}</strong>
+            <span>${esc(p.email)} · ${esc(p.phone || 'no phone')}</span>
+            <div class="badge-row">
+              <span class="badge st-${esc(p.status)}">${esc(p.status)}</span>
+              <span class="badge token-badge">${p.appointmentCount} appointment${p.appointmentCount === 1 ? '' : 's'}</span>
+            </div>
+          </div>
+          ${p.status === 'active'
+            ? `<button class="action-btn reject-btn" onclick="adminSetStatus('${esc(p.id)}', 'suspended', loadAdminPatients)">Suspend</button>`
+            : `<button class="action-btn ok-btn" onclick="adminSetStatus('${esc(p.id)}', 'active', loadAdminPatients)">Reactivate</button>`}
+        </div>
+      </div>`).join('') : '<div class="empty">No patients found.</div>';
+  }
+  document.getElementById('adm-patient-search').addEventListener('input', renderAdminPatients);
+
+  // ----- book on behalf of a patient -----
+  async function loadAdminPatientOptions() {
+    try {
+      const list = (await API('/api/admin/patients')).filter(p => p.status === 'active');
+      document.getElementById('bookingPatientId').innerHTML =
+        '<option value="">Select a patient</option>' +
+        list.map(p => `<option value="${esc(p.id)}" data-name="${esc(p.name)}">${esc(p.name)} — ${esc(p.phone || p.email)}</option>`).join('');
+    } catch (e) {}
+  }
+  document.getElementById('bookingPatientId').addEventListener('change', (e) => {
+    const o = e.target.selectedOptions[0];
+    if (o && o.dataset.name) document.getElementById('patientFullName').value = o.dataset.name;
+  });
+  function prepareAdminBooking() {
+    loadConfig();
+    loadHospitalOptions();
+    loadAdminPatientOptions();
+  }
+
+  // ----- doctor availability (admin edits any doctor's schedule) -----
+  async function prepareAdminAvailability() {
+    const sel = document.getElementById('adm-sched-doctor');
+    try {
+      const list = (await API('/api/admin/doctors')).filter(d => d.status !== 'suspended');
+      sel.innerHTML = '<option value="">Select a doctor</option>' +
+        list.map(d => `<option value="${esc(d.id)}">${esc(docName(d.name))} — ${esc(d.hospitalName || '')}${d.status === 'invited' ? ' (invited)' : ''}</option>`).join('');
+    } catch (e) {}
+    document.getElementById('schedule-card').classList.add('hidden');
+    scheduleDoctorId = null;
+  }
+  document.getElementById('adm-sched-doctor').addEventListener('change', (e) => {
+    const card = document.getElementById('schedule-card');
+    if (!e.target.value) { card.classList.add('hidden'); scheduleDoctorId = null; return; }
+    scheduleDoctorId = e.target.value;
+    card.classList.remove('hidden');
+    loadScheduleIntoForm();
+  });
+
+  // ================= Hospital page: the doctors of one hospital =================
+  let homeHospitals = [];
+  let pendingPreselect = null; // hospital / doctor chosen on the hospital page, applied after login
+  let hospitalPageId = null;
+
+  async function showHospitalPage(id) {
+    const h = homeHospitals.find(x => x.id === id);
+    hospitalPageId = id;
+    ['home-section', 'auth-section', 'patient-section', 'doctor-section', 'admin-section', 'invite-section'].forEach(i => document.getElementById(i).classList.add('hidden'));
+    document.getElementById('hospital-section').classList.remove('hidden');
+    document.getElementById('hospital-page-name').textContent = h ? h.name : 'Hospital';
+    document.getElementById('hospital-page-city').textContent = h && h.city ? h.city : '';
+    const el = document.getElementById('hospital-doctors');
+    el.innerHTML = '<div class="empty">Loading doctors…</div>';
+    window.scrollTo(0, 0);
+    try {
+      const doctors = await API(`/api/doctors?hospitalId=${encodeURIComponent(id)}`);
+      el.innerHTML = doctors.length ? doctors.map(d => `
+        <div class="category-card">
+          <div class="icon">👨‍⚕️</div>
+          <h3>${esc(docName(d.name))}</h3>
+          <p><strong>${esc(d.specialty)}</strong>${d.qualifications ? '<br>' + esc(d.qualifications) : ''}</p>
+          <p>Work experience: <strong>${d.experienceYears == null ? 'Not specified' : d.experienceYears + (d.experienceYears === 1 ? ' year' : ' years')}</strong></p>
+          <button type="button" class="small" onclick="bookWithDoctor('${esc(id)}', '${esc(d.id)}')">Book appointment</button>
+        </div>`).join('') : '<div class="empty">No doctors have joined this hospital yet.</div>';
+    } catch (e) {
+      el.innerHTML = '<div class="empty">Could not load doctors.</div>';
+    }
+  }
+  function bookWithDoctor(hospitalId, doctorId) {
+    pendingPreselect = { hospitalId, doctorId };
+    showAuth('login', bookPrompt);
+  }
+  document.getElementById('hospital-back-btn').addEventListener('click', showHome);
+  document.getElementById('hospital-book-btn').addEventListener('click', () => bookWithDoctor(hospitalPageId, null));
+
+  // ================= Home page: list of hospitals =================
+  async function loadHomeHospitals() {
+    const el = document.getElementById('home-hospitals');
+    try {
+      const list = await API('/api/hospitals');
+      homeHospitals = list;
+      el.innerHTML = list.length
+        ? list.map(h => `
+            <div class="category-card clickable" onclick="showHospitalPage('${esc(h.id)}')">
+              <div class="icon">🏥</div>
+              <h3>${esc(h.name)}</h3>
+              <p>${h.city ? esc(h.city) + ' · ' : ''}${h.doctorCount} doctor${h.doctorCount === 1 ? '' : 's'}</p>
+              <div class="card-link">View doctors →</div>
+            </div>`).join('')
+        : '<div class="empty">No hospitals yet.</div>';
+    } catch (e) {
+      el.innerHTML = '<div class="empty">Could not load hospitals.</div>';
+    }
+  }
+
+  // ================= On load, restore session if a token exists =================
+  (async function init() {
+    loadHomeHospitals();
+    const inviteParam = new URLSearchParams(location.search).get('invite');
+    if (inviteParam) { showInvitePage(inviteParam); return; }
+    setBookingDateLimits();
+    const token = localStorage.getItem('token');
+    if (!token) return;
+    try {
+      currentUser = await API('/api/auth/me');
+      showDashboard();
+    } catch (e) {
+      localStorage.removeItem('token');
+    }
+  })();
+</script>
+
+</body>
+</html>
