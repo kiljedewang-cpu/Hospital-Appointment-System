@@ -116,13 +116,6 @@ Then open **http://localhost:3000** in your browser.
 > Note: login sessions are kept in memory, so restarting the server logs everyone out
 > (accounts, schedules, and appointments are still saved to disk).
 
-## Try it out
-
-1. Log in with the admin email and password from your `.env`.
-2. Admin -> **Doctors**: add a doctor (hospital, specialization, timings). Copy the invitation link shown
-   (or let the email go out if SMTP is set up) and open it in another browser window to set the doctor's password.
-3. Log out, sign up as a **Patient** from the home page, choose a hospital and doctor, and book (demo payment).
-4. Log in as the doctor to see the appointment, call the queue, reject it, or manage the schedule.
 
 ## Project structure
 
@@ -182,6 +175,6 @@ handles this automatically once logged in).
 
 ## Extending it
 
-- Use JWTs or a proper session store so logins survive a server restart
+- Using JWTs or a proper session store so logins survive a server restart
 - Send real email/SMS calendar invites and queue notifications
-- Let doctors define fixed time-slot grids instead of open time entry
+
